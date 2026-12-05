@@ -137,6 +137,15 @@ private fun FinoraRoot(
                             viewModel = viewModel,
                             onAddTransactionClick = {
                                 navController.navigate(Screen.AddTransaction.route)
+                            },
+                            onWalletsClick = {
+                                navController.navigate(Screen.Wallets.route)
+                            },
+                            onBudgetClick = {
+                                navController.navigate(Screen.Budget.route)
+                            },
+                            onReportsClick = {
+                                navController.navigate(Screen.Reports.route)
                             }
                         )
                     }
