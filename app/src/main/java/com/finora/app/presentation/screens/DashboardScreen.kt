@@ -1,21 +1,30 @@
 package com.finora.app.presentation.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,30 +37,62 @@ import com.finora.app.utils.FormatUtils
 @Composable
 fun DashboardScreen(
     viewModel: MainViewModel = hiltViewModel(),
-    onAddTransactionClick: () -> Unit = {}
+    onAddTransactionClick: () -> Unit = {},
+    onWalletsClick: () -> Unit = {},
+    onBudgetClick: () -> Unit = {},
+    onReportsClick: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val walletNameMap = remember(state.wallets) {
         state.wallets.associate { it.id to it.name }
     }
     var txToDelete by remember { mutableStateOf<Transaction?>(null) }
+    var isBalanceVisible by remember { mutableStateOf(true) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        // Kartu saldo ala BRImo: gradien biru, sapaan, saldo + mata, pemasukan/pengeluaran
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.verticalGradient(listOf(Color(0xFF0F172A), Color(0xFF064E3B))),
+                    Brush.verticalGradient(listOf(Color(0xFF00529C), Color(0xFF003D7A))),
                     RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
                 )
                 .statusBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 20.dp)
         ) {
             Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            "Selamat datang",
+                            color = Color.White.copy(alpha = 0.75f),
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            "Finora",
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    IconButton(onClick = { isBalanceVisible = !isBalanceVisible }) {
+                        Icon(
+                            imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = if (isBalanceVisible) "Sembunyikan saldo" else "Tampilkan saldo",
+                            tint = Color.White
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     "Total Saldo",
                     color = Color.White.copy(alpha = 0.75f),
@@ -59,7 +100,7 @@ fun DashboardScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = FormatUtils.formatRupiah(state.totalBalance),
+                    text = if (isBalanceVisible) FormatUtils.formatRupiah(state.totalBalance) else "Rp \u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
                     color = Color.White,
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold
@@ -67,27 +108,79 @@ fun DashboardScreen(
                 Spacer(modifier = Modifier.height(20.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column {
-                        Text("Pemasukan Bulan Ini", color = Color(0xFF34D399), fontSize = 12.sp)
-                        Text(
-                            FormatUtils.formatRupiah(state.monthlyIncome),
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Column {
+                            Text("Pemasukan Bulan Ini", color = Color(0xFF86EFAC), fontSize = 12.sp)
+                            Text(
+                                if (isBalanceVisible) FormatUtils.formatRupiah(state.monthlyIncome) else "Rp \u2022\u2022\u2022\u2022\u2022\u2022",
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                        }
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Pengeluaran Bulan Ini", color = Color(0xFFF87171), fontSize = 12.sp)
-                        Text(
-                            FormatUtils.formatRupiah(state.monthlyExpense),
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Column {
+                            Text("Pengeluaran Bulan Ini", color = Color(0xFFFCA5A5), fontSize = 12.sp)
+                            Text(
+                                if (isBalanceVisible) FormatUtils.formatRupiah(state.monthlyExpense) else "Rp \u2022\u2022\u2022\u2022\u2022\u2022",
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                        }
                     }
                 }
+            }
+        }
+
+        // Menu cepat ala BRImo
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                QuickActionItem(
+                    label = "Tambah",
+                    icon = Icons.Default.Add,
+                    onClick = onAddTransactionClick
+                )
+                QuickActionItem(
+                    label = "Dompet",
+                    icon = Icons.Default.AccountBalanceWallet,
+                    onClick = onWalletsClick
+                )
+                QuickActionItem(
+                    label = "Rencana",
+                    icon = Icons.Default.Savings,
+                    onClick = onBudgetClick
+                )
+                QuickActionItem(
+                    label = "Laporan",
+                    icon = Icons.Default.BarChart,
+                    onClick = onReportsClick
+                )
             }
         }
 
@@ -96,7 +189,7 @@ fun DashboardScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 )
@@ -109,8 +202,7 @@ fun DashboardScreen(
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
-        } else {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
         Row(
@@ -121,7 +213,7 @@ fun DashboardScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Transaksi Terbaru",
+                "Mutasi Terbaru",
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
             )
@@ -194,6 +286,34 @@ fun DashboardScreen(
 }
 
 @Composable
+private fun QuickActionItem(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier.clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
 fun TransactionItem(
     tx: Transaction,
     walletLabel: String,
@@ -204,12 +324,12 @@ fun TransactionItem(
 
     val iconBg = when {
         isIncome -> Color(0xFFD1FAE5)
-        isTransfer -> Color(0xFFDBEAFE)
+        isTransfer -> Color(0xFFDCE9F5)
         else -> Color(0xFFFEE2E2)
     }
     val iconTint = when {
         isIncome -> Color(0xFF059669)
-        isTransfer -> Color(0xFF2563EB)
+        isTransfer -> Color(0xFF00529C)
         else -> Color(0xFFEF4444)
     }
     val prefix = when {
@@ -221,7 +341,8 @@ fun TransactionItem(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = RoundedCornerShape(16.dp)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -251,7 +372,7 @@ fun TransactionItem(
                     maxLines = 1
                 )
                 Text(
-                    "${tx.category} • $walletLabel",
+                    "${tx.category} \u2022 $walletLabel",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
